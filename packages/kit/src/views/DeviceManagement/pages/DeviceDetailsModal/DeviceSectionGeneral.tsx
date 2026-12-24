@@ -20,7 +20,12 @@ import {
   useDeviceMetaStaticAtom,
   useDeviceTypeAtom,
 } from '@onekeyhq/kit/src/states/jotai/contexts/deviceDetails';
+import {
+  presetForGuid,
+  themeOptions,
+} from '@onekeyhq/kit/src/views/AccountManagerStacks/pages/HardwareHomeScreen/hardwareThemeDemoPresets';
 import { ETranslations } from '@onekeyhq/shared/src/locale';
+import platformEnv from '@onekeyhq/shared/src/platformEnv';
 import {
   EAccountManagerStacksRoutes,
   EModalRoutes,
@@ -638,6 +643,35 @@ function DeviceSectionGeneral({
     });
   }, [navigation, actions, deviceType]);
 
+  const onPressTheme = useCallback(async () => {
+    const deviceData = await actions.getWalletWithDevice();
+    if (!deviceData?.device) return;
+    navigation.pushModal(EModalRoutes.AccountManagerStacks, {
+      screen: EAccountManagerStacksRoutes.HardwareThemeDemoModal,
+      params: {
+        device: resolveDeviceWithCurrentType(deviceData.device, deviceType),
+      },
+    });
+  }, [navigation, actions, deviceType]);
+  const zh = intl.locale.startsWith('zh');
+  const activeTheme = presetForGuid(
+    device?.deviceStateInfo?.settings?.themeGuid,
+  );
+  const themeEntry =
+    themeDemo ??
+    (platformEnv.isDev &&
+    platformEnv.isDesktop &&
+    showWallpaper &&
+    isProtocolV2ProductType(deviceType)
+      ? {
+          title: zh ? '设备主题' : 'Device theme',
+          current: activeTheme
+            ? themeOptions[activeTheme][zh ? 'zh' : 'en']
+            : '',
+          open: onPressTheme,
+        }
+      : undefined);
+
   const onPressBrightness = useCallback(async () => {
     await actions.updateBrightness();
   }, [actions]);
@@ -697,16 +731,16 @@ function DeviceSectionGeneral({
           testID={DeviceManagementTestIDs.wallpaperItem}
         />
       ) : null}
-      {themeDemo ? (
+      {themeEntry ? (
         <ListItem
-          title={themeDemo.title}
+          title={themeEntry.title}
           titleProps={{ size: LIST_ITEM_TITLE_SIZE, color: '$text' }}
-          onPress={themeDemo.open}
+          onPress={themeEntry.open}
           testID="device-theme-demo-entry"
           drillIn
         >
           <ListItem.Text
-            primary={themeDemo.current}
+            primary={themeEntry.current}
             align="right"
             primaryTextProps={{
               size: LIST_ITEM_VALUE_SIZE,

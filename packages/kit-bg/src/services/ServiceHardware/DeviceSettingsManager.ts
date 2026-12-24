@@ -4,6 +4,7 @@ import {
   type DeviceSuccess,
   type DeviceUploadResourceParams,
   type DeviceUploadResourceResponse,
+  type DeviceUploadThemeParams,
 } from '@onekeyfe/hd-core';
 import { DeviceSessionPinType } from '@onekeyfe/hd-transport';
 import { isNil } from 'lodash';
@@ -882,6 +883,52 @@ export class DeviceSettingsManager extends ServiceHardwareManagerBase {
       );
     }
     return result;
+  }
+
+  @backgroundMethod()
+  async applyDeviceTheme({
+    dbDeviceId,
+    theme,
+  }: {
+    dbDeviceId: string;
+    theme: DeviceUploadThemeParams | 'default';
+  }) {
+    const device = await localDb.getDevice(dbDeviceId);
+    if (!this._isProtocolV2Product(device)) {
+      throw new OneKeyLocalError('Device themes require Protocol V2.');
+    }
+    const options = {
+      dbDevice: device,
+      debugMethodName: 'deviceSettings.applyThemeToDevice',
+      params: { skipPortfolioSync: true },
+    };
+    const result =
+      theme === 'default'
+        ? await this._withDeviceProcessing({
+            ...options,
+            action: (sdk, connectId) => sdk.deviceResetTheme(connectId, {}),
+          })
+        : await this._withDeviceProcessing({
+            ...options,
+            action: (sdk, connectId) => sdk.deviceUploadTheme(connectId, theme),
+          });
+    return result.themeGuid;
+  }
+
+  @backgroundMethod()
+  async readBackDeviceTheme({ dbDeviceId }: { dbDeviceId: string }) {
+    const device = await localDb.getDevice(dbDeviceId);
+    if (!this._isProtocolV2Product(device)) {
+      throw new OneKeyLocalError('Device themes require Protocol V2.');
+    }
+    const result = await this._withDeviceProcessing({
+      dbDevice: device,
+      debugMethodName: 'deviceSettings.readBackDeviceTheme',
+      params: { skipPortfolioSync: true },
+      action: (sdk, connectId) =>
+        sdk.deviceGetTheme(connectId, { unlockOnLocked: false }),
+    });
+    return result.active ? result.themeGuid : '';
   }
 
   @backgroundMethod()

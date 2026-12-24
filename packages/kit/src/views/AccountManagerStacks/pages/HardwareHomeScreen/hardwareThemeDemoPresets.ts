@@ -1,4 +1,6 @@
 // cspell:words Kuro Pitlane
+import deviceHomeScreenUtils from '@onekeyhq/shared/src/utils/deviceHomeScreenUtils';
+
 import BinanceGallery from './theme-demo-assets/binance-gallery.png';
 import BinanceScan from './theme-demo-assets/binance-scan.png';
 import BinanceSettings from './theme-demo-assets/binance-settings.png';
@@ -17,6 +19,8 @@ import SoftiesSettings from './theme-demo-assets/softies-settings.png';
 import StudioGallery from './theme-demo-assets/studio-gallery.png';
 import StudioScan from './theme-demo-assets/studio-scan.png';
 import StudioSettings from './theme-demo-assets/studio-settings.png';
+
+import type { DeviceUploadThemeParams } from '@onekeyfe/hd-core';
 
 export const themeOptions = {
   default: { zh: '默认', en: 'Default', main: '#466BC1', soft: '#BC9CD4' },
@@ -96,3 +100,49 @@ export const colorThemeIds = themeIds.filter(
 export const featuredThemeIds = themeIds.filter(
   (id) => 'icons' in themeOptions[id],
 );
+
+// A preset keeps its package identity across reconnects and locked reads.
+export const themeGuidById: Record<IThemeDemoId, string> = {
+  default: '',
+  orange: 'b86cc246-33e2-4c55-a56a-daedf8f0354f',
+  green: 'fe7d80f9-6d12-4b26-b714-3ce88490a4b2',
+  pink: '741946e6-fe68-40f7-b7dd-ca243f001587',
+  aqua: '926f2c60-29cc-4527-b1e8-99c026d11547',
+  lilac: '80e8d665-c949-4f6a-ad83-69fcfac5260b',
+  butter: 'f8ecdf45-fae9-4ba7-ab88-3284921c6c4f',
+  cherry: 'be962615-2af4-4dc9-8de6-27e484e9e8b3',
+  softies: 'd6d6c0a7-9bcd-46bd-8f7a-19b2c046af82',
+  noir: '94a8cafb-2c87-4a01-9409-867c6b323513',
+  studio: 'cf32c9fa-ac57-4058-9698-5eec741dee6a',
+  kuro: '4a983733-21f0-4d85-9f66-24e65867c1ba',
+  pitlane: 'ae8191b9-e29e-425d-8c1d-5cb29073eb91',
+  binance: 'ed417da6-3b72-4df5-aadc-97a07bb7cd21',
+};
+
+export function presetForGuid(guid: string | null | undefined) {
+  return themeIds.find((id) => themeGuidById[id] === guid);
+}
+
+export async function buildThemeUploadParamsForPreset(
+  themeId: Exclude<IThemeDemoId, 'default'>,
+): Promise<DeviceUploadThemeParams> {
+  const option = themeOptions[themeId];
+  const params: DeviceUploadThemeParams = {
+    guid: themeGuidById[themeId],
+    name: option.en,
+    version: '1.0',
+    portfolioGradient: themeId !== 'noir' && themeId !== 'studio',
+  };
+  if ('icons' in option) {
+    const [scan, nftGallery, settings] = await Promise.all(
+      option.icons.map((url) =>
+        deviceHomeScreenUtils.buildCustomThemeIconBase64({
+          url,
+          sizeInfo: { width: 255, height: 255 },
+        }),
+      ),
+    );
+    params.heroIcons = { scan, nftGallery, settings };
+  }
+  return params;
+}

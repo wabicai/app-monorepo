@@ -3893,6 +3893,19 @@ class ServiceHardware extends ServiceBase {
   }
 
   @backgroundMethod()
+  @toastIfError()
+  async applyDeviceTheme(
+    p: Parameters<DeviceSettingsManager['applyDeviceTheme']>[0],
+  ) {
+    return this.deviceSettingsManager.applyDeviceTheme(p);
+  }
+
+  @backgroundMethod()
+  async readBackDeviceTheme(p: { dbDeviceId: string }) {
+    return this.deviceSettingsManager.readBackDeviceTheme(p);
+  }
+
+  @backgroundMethod()
   async getDeviceHomeScreen({ deviceId }: { deviceId: string }) {
     return localDb.getHardwareHomeScreen({ deviceId });
   }

@@ -82,7 +82,7 @@ export const AccountManagerStacks: IModalFlowNavigatorConfig<
     name: EAccountManagerStacksRoutes.HardwareHomeScreenModal,
     component: HardwareHomeScreenModal,
   },
-  ...(platformEnv.isDev && platformEnv.isWeb
+  ...(platformEnv.isDev && (platformEnv.isWeb || platformEnv.isDesktop)
     ? [
         {
           name: EAccountManagerStacksRoutes.HardwareThemeDemoModal,
